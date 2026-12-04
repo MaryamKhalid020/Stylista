@@ -675,10 +675,16 @@ export interface StyledLookResult {
 }
 
 /** The user's own garment photos composed on an invisible mannequin (local, free). */
-export function createStyledLook(token: string, itemIds: number[]): Promise<StyledLookResult> {
+export type StyledLookStyle = 'board' | 'body';
+
+export function createStyledLook(
+  token: string,
+  itemIds: number[],
+  style: StyledLookStyle = 'board'
+): Promise<StyledLookResult> {
   return request<StyledLookResult>('/outfits/styled-look', {
     method: 'POST',
-    body: { item_ids: itemIds },
+    body: { item_ids: itemIds, style },
     token,
   });
 }

@@ -1,10 +1,10 @@
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthenticatedClothingImage } from '@/components/authenticated-clothing-image';
 import { authPalette } from '@/components/auth-ui';
-import { createStyledLook, type ClothingItem } from '@/lib/api';
+import { createStyledLook, type ClothingItem, type StyledLookStyle } from '@/lib/api';
 import { layoutOnBody } from '@/lib/outfit-body-layout';
 
 function FlatLayPiece({
@@ -42,6 +42,20 @@ function FlatLayPiece({
   );
 }
 
+// One styled look at a time: each is rendered by AI models on the laptop, so
+// asking for every suggestion at once makes the backend (and laptop) crawl.
+let styledLookQueue: Promise<unknown> = Promise.resolve();
+// Board (flat-lay collage) by default; the choice sticks for every card.
+let preferredView: StyledLookStyle = 'board';
+function rememberView(view: StyledLookStyle) {
+  preferredView = view;
+}
+function queueStyledLook<T>(task: () => Promise<T>): Promise<T> {
+  const next = styledLookQueue.then(task, task);
+  styledLookQueue = next.catch(() => undefined);
+  return next;
+}
+
 export function OutfitFlatLay({
   items,
   token,
@@ -58,9 +72,15 @@ export function OutfitFlatLay({
   const [lookUri, setLookUri] = useState<string | null>(null);
   const [lookKey, setLookKey] = useState('');
   const [failedKey, setFailedKey] = useState('');
+  const [view, setView] = useState<StyledLookStyle>(preferredView);
   const itemsKey = items.map((item) => item.ItemId).sort((a, b) => a - b).join(',');
-  const lookReady = Boolean(lookUri) && lookKey === itemsKey;
-  const styling = !lookReady && failedKey !== itemsKey;
+  const requestKey = `${view}:${itemsKey}`;
+  const lookReady = Boolean(lookUri) && lookKey === requestKey;
+  const styling = !lookReady && failedKey !== requestKey;
+  const chooseView = (next: StyledLookStyle) => {
+    rememberView(next);
+    setView(next);
+  };
 
   // Ask the backend to compose the pieces on an invisible mannequin; until it
   // arrives (or if it fails) the quick on-device layout below is shown.
@@ -68,10 +88,12 @@ export function OutfitFlatLay({
     let active = true;
     if (!token || items.length === 0) return undefined;
     const ids = items.map((item) => item.ItemId);
-    const key = ids.slice().sort((a, b) => a - b).join(',');
-    createStyledLook(token, ids)
+    const key = `${view}:${ids.slice().sort((a, b) => a - b).join(',')}`;
+    queueStyledLook(() =>
+      active ? createStyledLook(token, ids, view) : Promise.reject(new Error('skipped'))
+    )
       .then(async (result) => {
-        const name = result.image_url.split('/').pop() ?? `${key}.jpg`;
+        const name = result.image_url.split('/').pop() ?? `${itemsKey}.jpg`;
         const target = new File(Paths.cache, `styled-look-${name}`);
         const file = target.exists
           ? target
@@ -91,7 +113,7 @@ export function OutfitFlatLay({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, itemsKey]);
+  }, [token, itemsKey, view]);
   const canvasHeight = canvasWidth * 2;
   const { placed, extras } = layoutOnBody(items, canvasWidth, canvasHeight, aspects);
 
@@ -99,9 +121,21 @@ export function OutfitFlatLay({
     <View style={[styles.canvas, compact && styles.canvasCompact]}>
       <View style={styles.canvasHeader}>
         <Text style={styles.heading}>Your Styled Look</Text>
-        <Text style={styles.pieceCount}>
-          {items.length} {items.length === 1 ? 'piece' : 'pieces'}
-        </Text>
+        <View style={styles.viewToggle}>
+          {(['board', 'body'] as const).map((option) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: view === option }}
+              key={option}
+              onPress={() => chooseView(option)}
+              style={[styles.viewChip, view === option && styles.viewChipActive]}
+            >
+              <Text style={[styles.viewChipText, view === option && styles.viewChipTextActive]}>
+                {option === 'board' ? 'Board' : 'On body'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
       {items.length === 0 ? (
         <Text style={styles.empty}>Your selected pieces will appear here.</Text>
@@ -112,7 +146,7 @@ export function OutfitFlatLay({
               accessibilityLabel="Your styled look"
               resizeMode="contain"
               source={{ uri: lookUri }}
-              style={[styles.body, compact && styles.bodyCompact, styles.lookImage]}
+              style={[styles.body, compact && styles.bodyCompact, styles.lookImage, view === 'board' && styles.boardImage]}
             />
           ) : null}
           <View
@@ -171,7 +205,9 @@ export function OutfitFlatLay({
             <Text style={styles.caption}>
               {styling && !lookReady
                 ? 'Styling your look…'
-                : 'Your own photos, arranged as they would be worn'}
+                : view === 'board'
+                  ? `${items.length} ${items.length === 1 ? 'piece' : 'pieces'} from your wardrobe`
+                  : 'Your own photos, arranged as they would be worn'}
             </Text>
           ) : null}
         </View>
@@ -229,6 +265,32 @@ const styles = StyleSheet.create({
   },
   hidden: {
     display: 'none',
+  },
+  boardImage: {
+    backgroundColor: '#F6F2EC',
+    width: '100%',
+  },
+  viewToggle: {
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderRadius: 14,
+    flexDirection: 'row',
+    padding: 2,
+  },
+  viewChip: {
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  viewChipActive: {
+    backgroundColor: authPalette.charcoal,
+  },
+  viewChipText: {
+    color: authPalette.muted,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  viewChipTextActive: {
+    color: '#FFFFFF',
   },
   lookImage: {
     aspectRatio: 0.75,

@@ -70,21 +70,38 @@ def _clothing_mask(image: Image.Image, slot: str) -> np.ndarray | None:
     return chosen
 
 
-@lru_cache(maxsize=1)
-def _lama():
-    import torch
-
+def _download_lama() -> None:
     if not LAMA_PATH.is_file():
         LAMA_PATH.parent.mkdir(parents=True, exist_ok=True)
         temporary = LAMA_PATH.with_suffix(".part")
         urllib.request.urlretrieve(LAMA_URL, temporary)  # ~200 MB, once
         temporary.replace(LAMA_PATH)
+
+
+def download_models() -> None:
+    """Fetch the free model files in the background (no memory used)."""
+    _download_lama()
+    try:
+        from rembg.sessions import sessions_class
+
+        for cls in sessions_class:
+            if cls.name() == "u2net_cloth_seg":
+                cls.download_models()
+    except Exception:
+        logger.info("Clothing-parser download deferred to first use")
+
+
+@lru_cache(maxsize=1)
+def _lama():
+    import torch
+
+    _download_lama()
     model = torch.jit.load(str(LAMA_PATH), map_location="cpu")
     model.eval()
     return model
 
 
-def inpaint(rgb: np.ndarray, hole: np.ndarray, max_side: int = 768) -> np.ndarray:
+def inpaint(rgb: np.ndarray, hole: np.ndarray, max_side: int = 512) -> np.ndarray:
     """Fill `hole` (bool HxW) in `rgb` (uint8 HxWx3) with LaMa; returns uint8."""
     import torch
 
@@ -120,7 +137,7 @@ def _skin(rgb: np.ndarray) -> np.ndarray:
 def extract_garment(image_bytes: bytes, slot: str, use_ai_fill: bool = True) -> Image.Image:
     """RGBA cut-out of only the garment, cropped tight."""
     image = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
-    image.thumbnail((1400, 1400))
+    image.thumbnail((1000, 1000))
     rgb = np.asarray(image).copy()
     alpha = _foreground_alpha(image)
     if (alpha > 0.35).mean() < 0.02:  # nothing found: treat the whole photo as the garment

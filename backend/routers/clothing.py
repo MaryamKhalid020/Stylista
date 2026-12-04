@@ -424,9 +424,12 @@ def _make_cutout(source_bytes: bytes) -> bytes | None:
     try:
         from rembg import remove
 
-        isolated = remove(
-            source_bytes, session=_background_removal_session(), post_process_mask=True
-        )
+        from ml_gate import heavy
+
+        with heavy():
+            isolated = remove(
+                source_bytes, session=_background_removal_session(), post_process_mask=True
+            )
         return isolated if isolated.startswith(b"\x89PNG\r\n\x1a\n") else None
     except Exception:  # background removal is a nice-to-have
         logger.info("Cutout could not be created for an automatic upload")
@@ -451,20 +454,27 @@ async def create_clothing_item_from_photo(
     source_bytes = stored.read_bytes()
     source_hash = hashlib.sha256(source_bytes).hexdigest()
     temp_cutout = CUTOUT_DIRECTORY / f".auto-{uuid.uuid4().hex}.png"
-    cutout_bytes = _make_cutout(source_bytes)
-    if cutout_bytes:
-        temp_cutout.write_bytes(cutout_bytes)
+    categories = [c.CategoryName for c in db.query(ClothingCategory).all()]
+    references = _reference_items(db, current_user.UserId)
 
-    try:
+    def analyse():
+        # Runs in a worker thread, one AI job at a time (see ml_gate.py).
         from inference.garment_analysis import analyse_photo
 
-        categories = [c.CategoryName for c in db.query(ClothingCategory).all()]
-        analysis = analyse_photo(
+        cut = _make_cutout(source_bytes)
+        if cut:
+            temp_cutout.write_bytes(cut)
+        return cut, analyse_photo(
             stored,
-            temp_cutout if cutout_bytes else None,
+            temp_cutout if cut else None,
             available_categories=sorted(set(categories) | set(_model_categories())),
-            reference_items=_reference_items(db, current_user.UserId),
+            reference_items=references,
         )
+
+    try:
+        from ml_gate import run_heavy
+
+        cutout_bytes, analysis = await run_heavy(analyse)
     except Exception as exc:
         temp_cutout.unlink(missing_ok=True)
         _remove_image(image_path)

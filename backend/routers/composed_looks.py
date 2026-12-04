@@ -6,7 +6,7 @@ import io
 import logging
 import sys
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import FileResponse
@@ -26,11 +26,13 @@ if str(ML_DIR) not in sys.path:
 UPLOAD_DIRECTORY = Path(__file__).resolve().parents[1] / "uploads"
 CUTOUT_DIRECTORY = UPLOAD_DIRECTORY / "cutouts"
 LOOK_DIRECTORY = UPLOAD_DIRECTORY / "styled_looks"
-COMPOSER_VERSION = "c3"
+COMPOSER_VERSION = "c4"
 
 
 class StyledLookRequest(BaseModel):
     item_ids: list[int] = Field(min_length=1, max_length=8)
+    # "board": clean flat-lay collage (default); "body": invisible mannequin
+    style: Literal["board", "body"] = "board"
 
 
 class StyledLookResponse(BaseModel):
@@ -57,7 +59,10 @@ def _cutout(item: ClothingItem, category: str = ""):
     try:
         from inference.garment_extraction import extract_garment
 
-        image = extract_garment(data, slot)
+        from ml_gate import heavy
+
+        with heavy():
+            image = extract_garment(data, slot)
         CUTOUT_DIRECTORY.mkdir(parents=True, exist_ok=True)
         image.save(garment)
         return image, digest
@@ -96,7 +101,7 @@ def create_styled_look(
         )
     order = {item_id: index for index, item_id in enumerate(payload.item_ids)}
     rows.sort(key=lambda row: order.get(row[0].ItemId, 0))
-    pieces, parts = [], [COMPOSER_VERSION]
+    pieces, parts = [], [COMPOSER_VERSION, payload.style]
     for item, category in rows:
         image, digest = _cutout(item, category)
         pieces.append((category, image))
@@ -107,10 +112,16 @@ def create_styled_look(
     if target.is_file():
         return StyledLookResponse(image_url=url, cached=True)
 
+    from inference.outfit_board import compose_board
     from inference.outfit_composer import compose_outfit
 
+    render = compose_board if payload.style == "board" else compose_outfit
+
     try:
-        composed = compose_outfit(pieces)
+        from ml_gate import heavy
+
+        with heavy():
+            composed = render(pieces)
     except Exception as exc:
         logger.exception("Outfit composition failed")
         raise HTTPException(

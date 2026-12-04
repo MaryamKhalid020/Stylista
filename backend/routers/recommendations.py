@@ -350,7 +350,9 @@ async def match_inspiration_photo(
 
         try:
             items, _ = _wardrobe_items(rows)
-            query = extract_clip_embeddings([query_path])[0]
+            from ml_gate import run_heavy
+
+            query = (await run_heavy(extract_clip_embeddings, [query_path]))[0]
         except (ClipInferenceError, ColorInferenceError) as exc:
             raise _ml_unavailable(exc) from exc
         result = match_inspiration(query, items)
@@ -376,7 +378,9 @@ async def detect_clothing(
 
         try:
             names = [c.CategoryName for c in db.query(ClothingCategory).all()]
-            analysis = analyse_photo(query_path, available_categories=names)
+            from ml_gate import run_heavy
+
+            analysis = await run_heavy(analyse_photo, query_path, available_categories=names)
         except Exception as exc:
             raise _ml_unavailable(exc) from exc
         ids = {

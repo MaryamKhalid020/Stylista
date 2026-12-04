@@ -19,7 +19,7 @@ Push-Location "$root\backend"; & "$root\backend\.venv312\Scripts\python.exe" ini
 # Backend in its own window (skip if already running)
 if (-not (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) {
 Start-Process powershell -ArgumentList '-NoExit','-Command',`
-    "Set-Location '$root\backend'; `$host.UI.RawUI.WindowTitle='Stylista BACKEND - keep open'; .\.venv312\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000"
+    "Set-Location '$root\backend'; `$host.UI.RawUI.WindowTitle='Stylista BACKEND - keep open'; .\.venv312\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000 --loop asyncio:SelectorEventLoop --timeout-keep-alive 30"
 } else { Write-Host "Backend already running." }
 
 Write-Host "Backend starting at http://${ip}:8000  (check http://localhost:8000/health in a browser)"

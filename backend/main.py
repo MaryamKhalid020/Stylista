@@ -1,3 +1,4 @@
+import ml_gate  # first: caps AI threads before torch/onnxruntime load
 from fastapi import FastAPI
 from sqlalchemy import text
 from database import engine
@@ -29,6 +30,8 @@ def ensure_database_schema() -> None:
     except Exception as exc:  # the API still starts; /health reports DB state
         print("Database schema check skipped:", exc)
 
+    ml_gate.limit_torch_threads()
+
     def _relabel() -> None:
         try:
             from routers.clothing import relabel_hijab_photos
@@ -40,10 +43,9 @@ def ensure_database_schema() -> None:
             print("Hijab relabel skipped:", exc)
         try:  # one-time download of the free garment-parsing + gap-filling models
             from routers.composed_looks import ML_DIR  # noqa: F401  (adds ml/ to sys.path)
-            from inference.garment_extraction import _lama, _session
+            from inference.garment_extraction import download_models
 
-            _session("u2net_cloth_seg")
-            _lama()
+            download_models()  # files only; loaded on first use
         except Exception as exc:
             print("Garment extraction models not ready yet:", exc)
 
