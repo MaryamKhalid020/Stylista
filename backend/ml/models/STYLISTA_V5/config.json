@@ -1,0 +1,108 @@
+{
+  "RUN_NAME": "Stylista_V5_improved",
+  "INPUT_ROOT": "/kaggle/input",
+  "WORK_ROOT": "/kaggle/working",
+  "WORK": "/kaggle/working/Stylista_V5_improved",
+  "CACHE_DIR": "/kaggle/working/stylista_cache_256",
+  "DRIVE_REMOTE": "gdrive",
+  "DRIVE_DIR": "Stylista/Stylista_V5_improved",
+  "RCLONE_SECRET": "RCLONE_CONF",
+  "CACHE_SHORT": 256,
+  "DESI_TRAIN_PER_CLASS": 3000,
+  "ARCHS": [
+    "mobilenet_v2",
+    "efficientnet_b0",
+    "clip_vit_b32"
+  ],
+  "EPOCHS_BY_ARCH": {
+    "mobilenet_v2": 12,
+    "efficientnet_b0": 12,
+    "clip_vit_b32": 8
+  },
+  "LR_BY_ARCH": {
+    "mobilenet_v2": [
+      0.0001,
+      0.0005
+    ],
+    "efficientnet_b0": [
+      0.0003,
+      0.001
+    ],
+    "clip_vit_b32": [
+      1e-05,
+      0.001
+    ]
+  },
+  "BATCH_SIZE": 64,
+  "WEIGHT_DECAY": 0.01,
+  "LABEL_SMOOTH": 0.1,
+  "PATIENCE": 4,
+  "USE_TTA": true,
+  "NUM_WORKERS": 4,
+  "CACHE_PROCS": 8,
+  "SEED": 42,
+  "MAX_HOURS": 11.0,
+  "FRESH_START": false,
+  "USE_IMAT": true,
+  "IMAT_REPO": "datasets/Marqo/iMaterialist",
+  "IMAT_LOCAL_GLOB": null,
+  "IMAT_TOP_UP_TO": 1500,
+  "IMAT_MAX_PER_CLASS": 800,
+  "IMAT_MIN_SIDE": 128,
+  "IMAT_BUDGET_MIN": 25.0,
+  "IMAT_SHARD_TIMEOUT": 180,
+  "IMAT_THREADS": 4,
+  "REFERENCE": {
+    "V2-B (western specialist)": {
+      "western_accuracy": 0.7004,
+      "western_macro_f1": 0.5428
+    },
+    "V3 (desi specialist)": {
+      "desi_accuracy": 0.8956,
+      "desi_macro_f1": 0.8957
+    },
+    "V4 unified MobileNetV2": {
+      "all38_accuracy": 0.7948,
+      "all38_macro_f1": 0.6822,
+      "western_accuracy": 0.7104,
+      "western_macro_f1": 0.5458,
+      "desi_accuracy": 0.8939,
+      "desi_macro_f1": 0.8948
+    }
+  },
+  "V3_DESI_REPORTED": {
+    "desi_accuracy": 0.8956,
+    "desi_macro_f1": 0.8957
+  },
+  "WARDROBE_SPEC": {
+    "kurta": 6,
+    "bottom_salwar": 3,
+    "bottom_palazzo": 2,
+    "dupatta": 4,
+    "gown": 2,
+    "lehenga": 1,
+    "blouse": 2,
+    "saree": 1,
+    "w_shoes": 1,
+    "m_kurta": 2,
+    "m_jacket": 1,
+    "m_sherwani": 1,
+    "m_shoes": 1,
+    "w_top": 6,
+    "bottom_denim": 2,
+    "bottom_pants": 2,
+    "bottom_skirt": 2,
+    "bottom_shorts": 1,
+    "w_layer": 3,
+    "w_dress": 3,
+    "m_top": 4,
+    "m_bottom": 3,
+    "m_layer": 2,
+    "m_suit": 1
+  },
+  "TOP_K": 15,
+  "MAN_DIR": "/kaggle/working/Stylista_V5_improved/manifests",
+  "RES_DIR": "/kaggle/working/Stylista_V5_improved/results",
+  "LOG_DIR": "/kaggle/working/Stylista_V5_improved/logs",
+  "GAL_DIR": "/kaggle/working/Stylista_V5_improved/outfits"
+}

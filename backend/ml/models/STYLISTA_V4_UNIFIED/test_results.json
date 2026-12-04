@@ -1,0 +1,49 @@
+{
+  "chosen_preprocessing": "padsquare",
+  "comparison": [
+    {
+      "model": "Unified-centercrop",
+      "all38_accuracy": 0.7861696910250122,
+      "all38_macro_f1": 0.6736051662506123,
+      "all38_weighted_f1": 0.7868396242021594,
+      "western_accuracy": 0.7101679527916478,
+      "western_macro_f1": 0.5432610641777028,
+      "western_weighted_f1": 0.7124891897075022,
+      "desi_accuracy": 0.8754666666666666,
+      "desi_macro_f1": 0.8763324387004412,
+      "desi_weighted_f1": 0.876332438700441,
+      "western_predicted_as_desi": 27,
+      "desi_predicted_as_western": 13
+    },
+    {
+      "model": "Unified-padsquare (chosen)",
+      "all38_accuracy": 0.7947523295733202,
+      "all38_macro_f1": 0.6822206384385435,
+      "all38_weighted_f1": 0.7948525342664411,
+      "western_accuracy": 0.7103949160236042,
+      "western_macro_f1": 0.5458194279842817,
+      "western_weighted_f1": 0.7105999014878813,
+      "desi_accuracy": 0.8938666666666667,
+      "desi_macro_f1": 0.894780077471255,
+      "desi_weighted_f1": 0.894780077471255,
+      "western_predicted_as_desi": 6,
+      "desi_predicted_as_western": 15
+    },
+    {
+      "model": "Original baseline specialist (western only)",
+      "western_accuracy": 0.665796640944167,
+      "western_macro_f1": 0.49052137729734113,
+      "western_weighted_f1": 0.6680055325454349
+    },
+    {
+      "model": "V3 specialist (desi, from the V3 run)",
+      "desi_accuracy": 0.8956,
+      "desi_macro_f1": 0.8957
+    }
+  ],
+  "n_test": 16312,
+  "training_finished": {
+    "centercrop": true,
+    "padsquare": true
+  }
+}
