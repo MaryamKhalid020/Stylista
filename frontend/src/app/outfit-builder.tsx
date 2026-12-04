@@ -34,7 +34,7 @@ import {
   updateOutfit,
 } from '@/lib/api';
 import { clearAuthToken, getAuthToken } from '@/lib/auth-storage';
-import { deriveCompatibilityDisplay } from '@/lib/outfit-compatibility';
+import { deriveFriendlyVerdict } from '@/lib/outfit-compatibility';
 import { matchesClothingSearch } from '@/lib/wardrobe-search';
 
 const OCCASIONS: OutfitOccasion[] = [
@@ -74,9 +74,7 @@ export default function OutfitBuilderScreen() {
   const { outfitId: outfitIdParam, itemIds: itemIdsParam } = params;
   const outfitId = outfitIdParam ? Number(outfitIdParam) : null;
   const isEditing = outfitId !== null;
-  const requestedItemIds = Array.isArray(itemIdsParam)
-    ? itemIdsParam[0]
-    : itemIdsParam;
+  const requestedItemIds = Array.isArray(itemIdsParam) ? itemIdsParam[0] : itemIdsParam;
   const initializedRef = useRef(false);
   const [token, setToken] = useState<string | null>(null);
   const [wardrobeItems, setWardrobeItems] = useState<ClothingItem[]>([]);
@@ -87,12 +85,8 @@ export default function OutfitBuilderScreen() {
   const [legacyOccasions, setLegacyOccasions] = useState<string[]>([]);
   const [description, setDescription] = useState('');
   const [isFavorite, setIsFavorite] = useState(false);
-  const [sizeAdjustments, setSizeAdjustments] = useState<
-    Record<number, number>
-  >({});
-  const [dismissedSuggestions, setDismissedSuggestions] = useState<string[]>(
-    []
-  );
+  const [sizeAdjustments, setSizeAdjustments] = useState<Record<number, number>>({});
+  const [dismissedSuggestions, setDismissedSuggestions] = useState<string[]>([]);
   const [searchText, setSearchText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectionOpen, setSelectionOpen] = useState(false);
@@ -112,9 +106,7 @@ export default function OutfitBuilderScreen() {
   const compatibilityRequestIdRef = useRef(0);
 
   const selectedItems = useMemo(() => {
-    const itemsById = new Map(
-      wardrobeItems.map((item) => [item.ItemId, item] as const)
-    );
+    const itemsById = new Map(wardrobeItems.map((item) => [item.ItemId, item] as const));
     return selectedItemIds.flatMap((id) => {
       const item = itemsById.get(id);
       return item ? [item] : [];
@@ -122,25 +114,19 @@ export default function OutfitBuilderScreen() {
   }, [selectedItemIds, wardrobeItems]);
   const selectionKey = useMemo(
     () =>
-      [...selectedItems.map((item) => item.ItemId)]
-        .sort((left, right) => left - right)
-        .join(','),
-    [selectedItems]
+      [...selectedItems.map((item) => item.ItemId)].sort((left, right) => left - right).join(','),
+    [selectedItems],
   );
   const compatibilityResult =
-    compatibilityState.selectionKey === selectionKey
-      ? compatibilityState.result
-      : null;
+    compatibilityState.selectionKey === selectionKey ? compatibilityState.result : null;
   const compatibilityError =
-    compatibilityState.selectionKey === selectionKey
-      ? compatibilityState.error
-      : '';
+    compatibilityState.selectionKey === selectionKey ? compatibilityState.error : '';
 
   useEffect(
     () => () => {
       compatibilityRequestIdRef.current += 1;
     },
-    []
+    [],
   );
   const stylingSuggestions = useMemo(() => {
     if (selectedItems.length === 0) {
@@ -163,9 +149,7 @@ export default function OutfitBuilderScreen() {
       {
         key: 'dupatta',
         label: 'A dupatta could add a traditional accent.',
-        missing:
-          categoriesText.includes('traditional') &&
-          !categoriesText.includes('dupatta'),
+        missing: categoriesText.includes('traditional') && !categoriesText.includes('dupatta'),
       },
       {
         key: 'accessory',
@@ -178,8 +162,7 @@ export default function OutfitBuilderScreen() {
       },
     ];
     return suggestions.filter(
-      (suggestion) =>
-        suggestion.missing && !dismissedSuggestions.includes(suggestion.key)
+      (suggestion) => suggestion.missing && !dismissedSuggestions.includes(suggestion.key),
     );
   }, [dismissedSuggestions, selectedItems]);
 
@@ -208,9 +191,7 @@ export default function OutfitBuilderScreen() {
             : existingOutfit.Occasion.split(', ');
         setOccasions(OCCASIONS.filter((option) => savedOccasions.includes(option)));
         setLegacyOccasions(
-          savedOccasions.filter(
-            (value) => !OCCASIONS.includes(value as OutfitOccasion)
-          )
+          savedOccasions.filter((value) => !OCCASIONS.includes(value as OutfitOccasion)),
         );
         setDescription(existingOutfit.Description ?? '');
         setIsFavorite(existingOutfit.IsFavorite);
@@ -221,12 +202,10 @@ export default function OutfitBuilderScreen() {
           (requestedItemIds ?? '')
             .split(',')
             .map(Number)
-            .filter((id) => Number.isSafeInteger(id) && id > 0)
+            .filter((id) => Number.isSafeInteger(id) && id > 0),
         );
         setSelectedItemIds(
-          items
-            .filter((item) => requestedIdSet.has(item.ItemId))
-            .map((item) => item.ItemId)
+          items.filter((item) => requestedIdSet.has(item.ItemId)).map((item) => item.ItemId),
         );
         initializedRef.current = true;
       }
@@ -245,23 +224,19 @@ export default function OutfitBuilderScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadData();
-    }, [loadData])
+    }, [loadData]),
   );
 
   const pickerCategories = useMemo(() => {
     const preferredOrder = new Map(
-      PREFERRED_PICKER_CATEGORIES.map(
-        (name, index) => [name.toLowerCase(), index] as const
-      )
+      PREFERRED_PICKER_CATEGORIES.map((name, index) => [name.toLowerCase(), index] as const),
     );
     const orderedNames = [...categories]
       .sort((left, right) => {
         const leftOrder =
-          preferredOrder.get(left.CategoryName.toLowerCase()) ??
-          Number.MAX_SAFE_INTEGER;
+          preferredOrder.get(left.CategoryName.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
         const rightOrder =
-          preferredOrder.get(right.CategoryName.toLowerCase()) ??
-          Number.MAX_SAFE_INTEGER;
+          preferredOrder.get(right.CategoryName.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
         if (leftOrder !== rightOrder) {
           return leftOrder - rightOrder;
         }
@@ -277,19 +252,16 @@ export default function OutfitBuilderScreen() {
         (item) =>
           matchesClothingSearch(item, searchText) &&
           (selectedCategory === 'All' ||
-            item.CategoryName.toLowerCase() ===
-              selectedCategory.toLowerCase())
+            item.CategoryName.toLowerCase() === selectedCategory.toLowerCase()),
       ),
-    [searchText, selectedCategory, wardrobeItems]
+    [searchText, selectedCategory, wardrobeItems],
   );
 
   function toggleItem(itemId: number): void {
     compatibilityRequestIdRef.current += 1;
     setCheckingCompatibility(false);
     setSelectedItemIds((current) =>
-      current.includes(itemId)
-        ? current.filter((id) => id !== itemId)
-        : [...current, itemId]
+      current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId],
     );
   }
 
@@ -339,7 +311,7 @@ export default function OutfitBuilderScreen() {
       setCompatibilityState({
         selectionKey,
         result: null,
-        error: 'Select at least 2 wardrobe items to check AI compatibility.',
+        error: 'Pick at least 2 pieces to check whether they go together.',
       });
       return;
     }
@@ -424,9 +396,7 @@ export default function OutfitBuilderScreen() {
       router.replace({
         pathname: '/outfits',
         params: {
-          notice: isEditing
-            ? 'Outfit updated successfully.'
-            : 'Outfit saved successfully.',
+          notice: isEditing ? 'Outfit updated successfully.' : 'Outfit saved successfully.',
           savedOutfitId: String(savedOutfit.OutfitId),
         },
       });
@@ -448,10 +418,7 @@ export default function OutfitBuilderScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <AppNavigationDrawer />
             <Pressable
@@ -464,9 +431,7 @@ export default function OutfitBuilderScreen() {
             <Text style={styles.logo}>stylista.</Text>
           </View>
           <Text style={styles.eyebrow}>YOUR WARDROBE, YOUR WAY</Text>
-          <Text style={styles.title}>
-            {isEditing ? 'Edit your outfit' : 'Create an Outfit'}
-          </Text>
+          <Text style={styles.title}>{isEditing ? 'Edit your outfit' : 'Create an Outfit'}</Text>
           <Text style={styles.subtitle}>Mix and match your wardrobe.</Text>
 
           {error ? <AuthMessage message={error} /> : null}
@@ -491,9 +456,7 @@ export default function OutfitBuilderScreen() {
             <>
               <View style={styles.sectionHeading}>
                 <Text style={styles.sectionTitle}>Flat-lay preview</Text>
-                <Text style={styles.countText}>
-                  {selectedItems.length} pieces
-                </Text>
+                <Text style={styles.countText}>{selectedItems.length} pieces</Text>
               </View>
               {token ? (
                 <OutfitFlatLay
@@ -605,17 +568,12 @@ export default function OutfitBuilderScreen() {
                   </Text>
                   {stylingSuggestions.map((suggestion) => (
                     <View key={suggestion.key} style={styles.suggestionRow}>
-                      <Text style={styles.suggestionText}>
-                        {suggestion.label}
-                      </Text>
+                      <Text style={styles.suggestionText}>{suggestion.label}</Text>
                       <Pressable
                         accessibilityLabel={`Dismiss suggestion: ${suggestion.label}`}
                         accessibilityRole="button"
                         onPress={() =>
-                          setDismissedSuggestions((current) => [
-                            ...current,
-                            suggestion.key,
-                          ])
+                          setDismissedSuggestions((current) => [...current, suggestion.key])
                         }
                         style={styles.dismissSuggestion}
                       >
@@ -627,12 +585,12 @@ export default function OutfitBuilderScreen() {
               ) : null}
 
               <View style={styles.compatibilityCard}>
-                <Text style={styles.compatibilityEyebrow}>AI COMPATIBILITY</Text>
-                <Text style={styles.sectionTitle}>Outfit compatibility check</Text>
+                <Text style={styles.compatibilityEyebrow}>OUTFIT CHECK</Text>
+                <Text style={styles.sectionTitle}>Do these go together?</Text>
                 <Text style={styles.mutedText}>
                   {selectedItems.length < 2
-                    ? 'Select at least 2 wardrobe items with uploaded photos to check compatibility.'
-                    : 'Evaluate how well your selected pieces pair together using the Stylista compatibility model.'}
+                    ? 'Pick at least 2 pieces with photos, then check whether they go together.'
+                    : 'Get a quick score out of 10 and simple tips on colours and pairing.'}
                 </Text>
 
                 {compatibilityError ? (
@@ -645,12 +603,9 @@ export default function OutfitBuilderScreen() {
                   <View style={styles.compatibilityLoadingBox}>
                     <ActivityIndicator color={authPalette.rose} />
                     <View style={styles.compatibilityLoadingTextWrap}>
-                      <Text style={styles.compatibilityLoadingTitle}>
-                        Analysing outfit compatibility...
-                      </Text>
+                      <Text style={styles.compatibilityLoadingTitle}>Checking your outfit…</Text>
                       <Text style={styles.compatibilityLoadingHint}>
-                        The first check can take around 20–30 seconds while the
-                        AI model loads.
+                        The first check can take up to 30 seconds.
                       </Text>
                     </View>
                   </View>
@@ -664,10 +619,10 @@ export default function OutfitBuilderScreen() {
                   disabled={selectedItems.length < 2 || checkingCompatibility}
                   label={
                     checkingCompatibility
-                      ? 'CHECKING COMPATIBILITY...'
+                      ? 'CHECKING…'
                       : compatibilityResult
-                        ? 'RE-CHECK COMPATIBILITY'
-                        : 'CHECK AI COMPATIBILITY'
+                        ? 'CHECK AGAIN'
+                        : 'CHECK MY OUTFIT'
                   }
                   loading={checkingCompatibility}
                   onPress={() => void handleCheckCompatibility()}
@@ -698,7 +653,7 @@ export default function OutfitBuilderScreen() {
                         setOccasions((current) =>
                           current.includes(option)
                             ? current.filter((value) => value !== option)
-                            : [...current, option]
+                            : [...current, option],
                         )
                       }
                     />
@@ -727,25 +682,14 @@ export default function OutfitBuilderScreen() {
                   onPress={() => setIsFavorite((current) => !current)}
                   style={styles.favoriteToggle}
                 >
-                  <Text
-                    style={[
-                      styles.favoriteHeart,
-                      isFavorite && styles.favoriteHeartActive,
-                    ]}
-                  >
+                  <Text style={[styles.favoriteHeart, isFavorite && styles.favoriteHeartActive]}>
                     {isFavorite ? '♥' : '♡'}
                   </Text>
                   <Text style={styles.favoriteText}>Save as favourite</Text>
                 </Pressable>
               </View>
               <ActionButton
-                label={
-                  saving
-                    ? 'SAVING...'
-                    : isEditing
-                      ? 'SAVE CHANGES'
-                      : 'SAVE OUTFIT'
-                }
+                label={saving ? 'SAVING...' : isEditing ? 'SAVE CHANGES' : 'SAVE OUTFIT'}
                 loading={saving}
                 onPress={() => void handleSave()}
               />
@@ -770,9 +714,7 @@ export default function OutfitBuilderScreen() {
               <Text style={styles.backText}>CANCEL</Text>
             </Pressable>
             <Text style={styles.sectionTitle}>Add wardrobe items</Text>
-            <Text style={styles.countText}>
-              {selectedItemIds.length} selected
-            </Text>
+            <Text style={styles.countText}>{selectedItemIds.length} selected</Text>
           </View>
           <TextInput
             accessibilityLabel="Search wardrobe items"
@@ -796,10 +738,7 @@ export default function OutfitBuilderScreen() {
               />
             ))}
           </ScrollView>
-          <ScrollView
-            contentContainerStyle={styles.pickerList}
-            keyboardShouldPersistTaps="handled"
-          >
+          <ScrollView contentContainerStyle={styles.pickerList} keyboardShouldPersistTaps="handled">
             {visiblePickerItems.length === 0 ? (
               <View style={styles.stateCard}>
                 <Text style={styles.emptyTitle}>
@@ -820,10 +759,7 @@ export default function OutfitBuilderScreen() {
                     accessibilityState={{ checked: selected }}
                     key={item.ItemId}
                     onPress={() => toggleItem(item.ItemId)}
-                    style={[
-                      styles.pickerItem,
-                      selected && styles.pickerItemSelected,
-                    ]}
+                    style={[styles.pickerItem, selected && styles.pickerItemSelected]}
                   >
                     {token ? (
                       <AuthenticatedClothingImage
@@ -841,15 +777,8 @@ export default function OutfitBuilderScreen() {
                         {item.Color ? ` · ${item.Color}` : ''}
                       </Text>
                     </View>
-                    <View
-                      style={[
-                        styles.selectionMark,
-                        selected && styles.selectionMarkSelected,
-                      ]}
-                    >
-                      <Text style={styles.selectionCheck}>
-                        {selected ? '✓' : ''}
-                      </Text>
+                    <View style={[styles.selectionMark, selected && styles.selectionMarkSelected]}>
+                      <Text style={styles.selectionCheck}>{selected ? '✓' : ''}</Text>
                     </View>
                   </Pressable>
                 );
@@ -884,269 +813,86 @@ function ChoiceChip({
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected]}
     >
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-        {label}
-      </Text>
+      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
     </Pressable>
   );
 }
 
-function CompatibilityResultView({
-  result,
-}: {
-  result: OutfitCompatibilityResponse;
-}) {
-  const display = deriveCompatibilityDisplay(result);
-  const barPercent = Math.round(display.rawModelProbability * 100);
-  const structural = result.structural_validation;
-  const colorAnalysis = result.color_analysis;
-
-  if (display.isStructurallyInvalid) {
-    return (
-      <View style={styles.compatibilityResultBox}>
-        <View style={styles.invalidAssessmentBanner}>
-          <View style={styles.compatibilityBadgeRow}>
-            <Text style={styles.invalidAssessmentEyebrow}>
-              FINAL OUTFIT ASSESSMENT
-            </Text>
-            <View
-              style={[
-                styles.compatibilityBadge,
-                styles.compatibilityBadgeFail,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.compatibilityBadgeText,
-                  styles.compatibilityBadgeFailText,
-                ]}
-              >
-                {display.finalLabel}
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.invalidAssessmentTitle}>
-            {display.finalLabel}
-          </Text>
-          {display.structuralIssues.map((issue) => (
-            <Text key={issue} style={styles.compatibilityIssueText}>
-              • {issue}
-            </Text>
-          ))}
-        </View>
-
-        {colorAnalysis ? (
-          <View
-            style={[
-              styles.compatibilitySection,
-              styles.compatibilitySectionDivider,
-            ]}
-          >
-            <View style={styles.compatibilityBadgeRow}>
-              <Text style={styles.compatibilitySectionTitle}>
-                COLOUR ANALYSIS
-              </Text>
-              <Text style={styles.compatibilityClassText}>
-                {colorAnalysis.foreground_extraction_status === 'complete'
-                  ? 'Foreground mask'
-                  : colorAnalysis.foreground_extraction_status === 'partial'
-                    ? 'Partial fallback'
-                    : 'Raw fallback'}
-              </Text>
-            </View>
-            <View style={styles.colorSwatchRow}>
-              {colorAnalysis.items.map((colorItem, index) => (
-                <View
-                  key={`${colorItem.item_id ?? index}-${colorItem.dominant_hex}`}
-                  style={styles.colorSwatchPill}
-                >
-                  <View
-                    style={[
-                      styles.colorSwatchDot,
-                      { backgroundColor: colorItem.dominant_hex },
-                    ]}
-                  />
-                  <Text style={styles.colorSwatchLabel}>
-                    {colorItem.color_name || colorItem.dominant_hex}
-                    {colorItem.source === 'raw_image_fallback' ? ' (raw)' : ''}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            {colorAnalysis.warnings.map((warning) => (
-              <Text key={warning} style={styles.compatibilityWarningText}>
-                • {warning}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.rawMlTransparencyBox}>
-          <Text style={styles.rawMlTransparencyTitle}>
-            COMPATIBILITY SCORE WITHHELD
-          </Text>
-          <Text style={styles.rawMlTransparencyText}>
-            A compatibility score is not shown because this selection failed
-            structural validation. Adjust your selected pieces to form a valid
-            outfit structure.
-          </Text>
-        </View>
-      </View>
-    );
-  }
+function CompatibilityResultView({ result }: { result: OutfitCompatibilityResponse }) {
+  const verdict = deriveFriendlyVerdict(result);
+  const colours = result.color_analysis?.items ?? [];
+  const toneColour =
+    verdict.tone === 'great' || verdict.tone === 'good'
+      ? authPalette.success
+      : verdict.tone === 'okay'
+        ? '#C99A2E'
+        : authPalette.rose;
 
   return (
     <View style={styles.compatibilityResultBox}>
-      {structural ? (
-        <View style={styles.compatibilitySection}>
-          <View style={styles.compatibilityBadgeRow}>
-            <Text style={styles.compatibilitySectionTitle}>
-              STRUCTURAL VALIDATION
-            </Text>
-            <View
-              style={[
-                styles.compatibilityBadge,
-                styles.compatibilityBadgePass,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.compatibilityBadgeText,
-                  styles.compatibilityBadgePassText,
-                ]}
-              >
-                Valid structure
-              </Text>
-            </View>
-          </View>
-          {display.structuralWarnings.map((warning) => (
-            <Text key={warning} style={styles.compatibilityWarningText}>
-              • {warning}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      {colorAnalysis ? (
-        <View
-          style={[
-            styles.compatibilitySection,
-            structural ? styles.compatibilitySectionDivider : undefined,
-          ]}
-        >
-          <View style={styles.compatibilityBadgeRow}>
-            <Text style={styles.compatibilitySectionTitle}>
-              COLOUR ANALYSIS
-            </Text>
-            <Text style={styles.compatibilityClassText}>
-              {colorAnalysis.foreground_extraction_status === 'complete'
-                ? 'Foreground mask'
-                : colorAnalysis.foreground_extraction_status === 'partial'
-                  ? 'Partial fallback'
-                  : 'Raw fallback'}
-            </Text>
-          </View>
-          {colorAnalysis.mean_compatibility_score !== null ? (
-            <Text style={styles.compatibilityColorSummary}>
-              Colour harmony:{' '}
-              <Text style={styles.compatibilityColorSummaryValue}>
-                {colorAnalysis.mean_compatibility_score.toFixed(1)} / 100
-              </Text>
-            </Text>
-          ) : null}
-          <View style={styles.colorSwatchRow}>
-            {colorAnalysis.items.map((colorItem, index) => (
-              <View
-                key={`${colorItem.item_id ?? index}-${colorItem.dominant_hex}`}
-                style={styles.colorSwatchPill}
-              >
-                <View
-                  style={[
-                    styles.colorSwatchDot,
-                    { backgroundColor: colorItem.dominant_hex },
-                  ]}
-                />
-                <Text style={styles.colorSwatchLabel}>
-                  {colorItem.color_name || colorItem.dominant_hex}
-                  {colorItem.source === 'raw_image_fallback' ? ' (raw)' : ''}
-                </Text>
-              </View>
-            ))}
-          </View>
-          {colorAnalysis.warnings.map((warning) => (
-            <Text key={warning} style={styles.compatibilityWarningText}>
-              • {warning}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.compatibilitySection,
-          structural || colorAnalysis
-            ? styles.compatibilitySectionDivider
-            : undefined,
-        ]}
-      >
-        <View style={styles.compatibilityBadgeRow}>
-          <Text style={styles.compatibilitySectionTitle}>
-            ESTIMATED ML PREDICTION
+      <View style={styles.compatibilityBadgeRow}>
+        <Text style={[styles.verdictTitle, { color: toneColour }]}>{verdict.title}</Text>
+        {verdict.scoreOutOf10 !== null ? (
+          <Text style={styles.verdictScore}>
+            {verdict.scoreOutOf10.toFixed(1)}
+            <Text style={styles.verdictScoreScale}> / 10</Text>
           </Text>
+        ) : null}
+      </View>
+
+      {verdict.scoreOutOf10 !== null ? (
+        <View style={styles.compatibilityBarTrack}>
           <View
             style={[
-              styles.compatibilityBadge,
-              display.showCompatibleBadge
-                ? styles.compatibilityBadgePass
-                : styles.compatibilityBadgeFail,
+              styles.compatibilityBarFill,
+              {
+                backgroundColor: toneColour,
+                width: `${verdict.scoreOutOf10 * 10}%`,
+              },
             ]}
-          >
-            <Text
-              style={[
-                styles.compatibilityBadgeText,
-                display.showCompatibleBadge
-                  ? styles.compatibilityBadgePassText
-                  : styles.compatibilityBadgeFailText,
-              ]}
-            >
-              {display.finalLabel} · Class {display.rawModelClass}
-            </Text>
-          </View>
+          />
         </View>
+      ) : null}
 
-        {display.showNumericalScore && display.displayScoreText !== null ? (
-          <View style={styles.compatibilityScoreRow}>
-            <Text style={styles.compatibilityScoreLabel}>
-              ESTIMATED ML SCORE
-            </Text>
-            <Text style={styles.compatibilityScoreValue}>
-              {display.displayScoreText}{' '}
-              <Text style={styles.compatibilityScoreScale}>/ 1.00</Text>
-            </Text>
-          </View>
-        ) : null}
-
-        {display.showProgressBar ? (
-          <View style={styles.compatibilityBarTrack}>
-            <View
-              style={[
-                styles.compatibilityBarFill,
-                {
-                  backgroundColor: display.showCompatibleBadge
-                    ? authPalette.success
-                    : authPalette.rose,
-                  width: `${barPercent}%`,
-                },
-              ]}
-            />
-          </View>
-        ) : null}
-
-        <Text style={styles.compatibilityDisclaimer}>
-          This score (0.00–1.00) is an estimated ML prediction for class 1, not
-          a guaranteed stylishness percentage.
+      {verdict.reasons.map((reason) => (
+        <Text key={reason} style={styles.verdictReason}>
+          • {reason}
         </Text>
-      </View>
+      ))}
+
+      {colours.length > 0 ? (
+        <View style={styles.colorSwatchRow}>
+          {colours.map((colorItem, index) => (
+            <View
+              key={`${colorItem.item_id ?? index}-${colorItem.dominant_hex}`}
+              style={styles.colorSwatchPill}
+            >
+              <View style={[styles.colorSwatchDot, { backgroundColor: colorItem.dominant_hex }]} />
+              <Text style={styles.colorSwatchLabel}>
+                {colorItem.color_name || colorItem.dominant_hex}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {verdict.fixes.length > 0 ? (
+        <View style={styles.verdictFixBox}>
+          <Text style={styles.verdictFixTitle}>
+            {verdict.complete ? 'To make it better' : 'What to change'}
+          </Text>
+          {verdict.fixes.map((fix) => (
+            <Text key={fix} style={styles.verdictReason}>
+              • {fix}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
+      <Text style={styles.compatibilityDisclaimer}>
+        Stylista&apos;s estimate, learned from thousands of real outfits. Your own taste always
+        wins.
+      </Text>
     </View>
   );
 }
@@ -1179,16 +925,9 @@ function ActionButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          color={secondary ? authPalette.charcoal : '#FFFFFF'}
-        />
+        <ActivityIndicator color={secondary ? authPalette.charcoal : '#FFFFFF'} />
       ) : (
-        <Text
-          style={[
-            styles.actionButtonText,
-            secondary && styles.actionButtonSecondaryText,
-          ]}
-        >
+        <Text style={[styles.actionButtonText, secondary && styles.actionButtonSecondaryText]}>
           {label}
         </Text>
       )}
@@ -1610,6 +1349,38 @@ const styles = StyleSheet.create({
   compatibilityBarFill: {
     borderRadius: 999,
     height: '100%',
+  },
+  verdictTitle: {
+    flexShrink: 1,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  verdictScore: {
+    color: authPalette.charcoal,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  verdictScoreScale: {
+    color: authPalette.muted,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  verdictReason: {
+    color: authPalette.charcoal,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  verdictFixBox: {
+    backgroundColor: 'rgba(201,154,46,0.08)',
+    borderRadius: 12,
+    marginTop: 12,
+    padding: 12,
+  },
+  verdictFixTitle: {
+    color: authPalette.charcoal,
+    fontSize: 13,
+    fontWeight: '700',
   },
   compatibilityDisclaimer: {
     color: authPalette.muted,

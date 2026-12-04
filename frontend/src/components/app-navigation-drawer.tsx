@@ -20,6 +20,7 @@ const NAVIGATION_ITEMS = [
   { label: 'My Outfits', path: '/outfits' },
   { label: 'Styling Studio', path: '/outfit-builder' },
   { label: 'Suggestions', path: '/suggestions' },
+  { label: 'Ask Stylista', path: '/stylist' },
 ] as const;
 
 export function AppNavigationDrawer() {

@@ -16,6 +16,7 @@ lightgbm
 torch
 torchvision
 scipy
+faster-whisper
 transformers
 Pillow
 rembg[cpu]>=2.0.67,<3

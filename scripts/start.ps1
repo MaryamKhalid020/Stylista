@@ -11,7 +11,7 @@ $ipChanged = -not (Test-Path $envFile) -or ((Get-Content $envFile -Raw).Trim() -
 Set-Content -Path $envFile -Value $envLine -Encoding ascii
 
 # Keep bcrypt compatible with passlib (newer bcrypt breaks sign-up)
-& "$root\backend\.venv312\Scripts\python.exe" -m pip install -q "bcrypt==4.0.1" torchvision scipy
+& "$root\backend\.venv312\Scripts\python.exe" -m pip install -q "bcrypt==4.0.1" torchvision scipy faster-whisper
 
 # Make sure new database tables exist (safe to run every time)
 Push-Location "$root\backend"; & "$root\backend\.venv312\Scripts\python.exe" init_db.py | Out-Null; Pop-Location
@@ -26,6 +26,8 @@ Write-Host "Backend starting at http://${ip}:8000  (check http://localhost:8000/
 Write-Host "Starting the app... scan the QR code with Expo Go (Android) or the Camera app (iPhone).`n" -ForegroundColor Green
 
 Set-Location "$root\frontend"
+# New app packages (e.g. expo-audio for voice input) are installed once
+if (-not (Test-Path "node_modules\expo-audio")) { Write-Host "Installing new app packages..."; npm install --no-audit --no-fund }
 $env:REACT_NATIVE_PACKAGER_HOSTNAME = $ip
 # Expo sign-in via access token (the browser/Google login is broken on Windows)
 $tokFile = "$root\frontend\.expo-token"

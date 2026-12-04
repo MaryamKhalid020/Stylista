@@ -165,7 +165,7 @@ type NativeUploadFormData = FormData & {
 export class ApiError extends Error {
   constructor(
     message: string,
-    public readonly status: number
+    public readonly status: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -197,10 +197,7 @@ function getDetailMessage(detail: unknown): string | undefined {
   return undefined;
 }
 
-async function request<T>(
-  path: string,
-  options: ApiRequestOptions = {}
-): Promise<T> {
+async function request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
   };
@@ -225,11 +222,7 @@ async function request<T>(
     try {
       const payload: unknown = await response.json();
 
-      if (
-        typeof payload === 'object' &&
-        payload !== null &&
-        'detail' in payload
-      ) {
+      if (typeof payload === 'object' && payload !== null && 'detail' in payload) {
         message = getDetailMessage(payload.detail) ?? message;
       }
     } catch {
@@ -250,7 +243,7 @@ function upload<T>(
   path: string,
   formData: FormData,
   token: string,
-  method: 'POST' | 'PUT' = 'POST'
+  method: 'POST' | 'PUT' = 'POST',
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -264,11 +257,7 @@ function upload<T>(
 
         try {
           const payload: unknown = JSON.parse(xhr.responseText);
-          if (
-            typeof payload === 'object' &&
-            payload !== null &&
-            'detail' in payload
-          ) {
+          if (typeof payload === 'object' && payload !== null && 'detail' in payload) {
             message = getDetailMessage(payload.detail) ?? message;
           }
         } catch {
@@ -319,9 +308,7 @@ export function getCurrentUser(token: string): Promise<AuthUser> {
   return request<AuthUser>('/auth/me', { token });
 }
 
-export function getClothingCategories(
-  token: string
-): Promise<ClothingCategory[]> {
+export function getClothingCategories(token: string): Promise<ClothingCategory[]> {
   return request<ClothingCategory[]>('/clothing/categories', { token });
 }
 
@@ -329,16 +316,13 @@ export function getClothingItems(token: string): Promise<ClothingItem[]> {
   return request<ClothingItem[]>('/clothing', { token });
 }
 
-export function getClothingItem(
-  token: string,
-  itemId: number
-): Promise<ClothingItem> {
+export function getClothingItem(token: string, itemId: number): Promise<ClothingItem> {
   return request<ClothingItem>(`/clothing/${itemId}`, { token });
 }
 
 export function bulkDeleteClothingItems(
   token: string,
-  itemIds: number[]
+  itemIds: number[],
 ): Promise<BulkClothingDeleteResult> {
   return request<BulkClothingDeleteResult>('/clothing/bulk', {
     method: 'DELETE',
@@ -349,7 +333,7 @@ export function bulkDeleteClothingItems(
 
 function createClothingForm(
   payload: ClothingItemPayload,
-  image?: ClothingImageUpload | null
+  image?: ClothingImageUpload | null,
 ): FormData {
   const formData = new FormData();
   formData.append('category_id', String(payload.categoryId));
@@ -360,12 +344,7 @@ function createClothingForm(
   if (image) {
     const nativeFormData = formData as NativeUploadFormData;
     const mimeType = image.mimeType ?? 'image/jpeg';
-    const extension =
-      mimeType === 'image/png'
-        ? 'png'
-        : mimeType === 'image/webp'
-          ? 'webp'
-          : 'jpg';
+    const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
     nativeFormData.append('image', {
       uri: image.uri,
       name: image.fileName ?? `wardrobe-image.${extension}`,
@@ -379,33 +358,29 @@ function createClothingForm(
 export function createClothingItem(
   token: string,
   payload: ClothingItemPayload,
-  image?: ClothingImageUpload | null
+  image?: ClothingImageUpload | null,
 ): Promise<ClothingItem> {
-  return upload<ClothingItem>(
-    '/clothing',
-    createClothingForm(payload, image),
-    token
-  );
+  return upload<ClothingItem>('/clothing', createClothingForm(payload, image), token);
 }
 
 export function updateClothingItem(
   token: string,
   itemId: number,
   payload: ClothingItemPayload,
-  image?: ClothingImageUpload | null
+  image?: ClothingImageUpload | null,
 ): Promise<ClothingItem> {
   return upload<ClothingItem>(
     `/clothing/${itemId}`,
     createClothingForm(payload, image),
     token,
-    'PUT'
+    'PUT',
   );
 }
 
 export function updateClothingFavorite(
   token: string,
   itemId: number,
-  isFavorite: boolean
+  isFavorite: boolean,
 ): Promise<ClothingItem> {
   return request<ClothingItem>(`/clothing/${itemId}/favorite`, {
     method: 'PATCH',
@@ -422,10 +397,7 @@ export function getOutfit(token: string, outfitId: number): Promise<Outfit> {
   return request<Outfit>(`/outfits/${outfitId}`, { token });
 }
 
-export function createOutfit(
-  token: string,
-  payload: OutfitPayload
-): Promise<Outfit> {
+export function createOutfit(token: string, payload: OutfitPayload): Promise<Outfit> {
   return request<Outfit>('/outfits/', {
     method: 'POST',
     body: payload,
@@ -436,7 +408,7 @@ export function createOutfit(
 export function updateOutfit(
   token: string,
   outfitId: number,
-  payload: OutfitPayload
+  payload: OutfitPayload,
 ): Promise<Outfit> {
   return request<Outfit>(`/outfits/${outfitId}`, {
     method: 'PUT',
@@ -455,7 +427,7 @@ export function deleteOutfit(token: string, outfitId: number): Promise<void> {
 export function updateOutfitFavorite(
   token: string,
   outfitId: number,
-  isFavorite: boolean
+  isFavorite: boolean,
 ): Promise<Outfit> {
   return request<Outfit>(`/outfits/${outfitId}/favorite`, {
     method: 'PATCH',
@@ -466,7 +438,7 @@ export function updateOutfitFavorite(
 
 export function checkOutfitCompatibility(
   token: string,
-  payload: OutfitCompatibilityPayload
+  payload: OutfitCompatibilityPayload,
 ): Promise<OutfitCompatibilityResponse> {
   return request<OutfitCompatibilityResponse>('/outfits/compatibility', {
     method: 'POST',
@@ -475,10 +447,7 @@ export function checkOutfitCompatibility(
   });
 }
 
-export function deleteClothingItem(
-  token: string,
-  itemId: number
-): Promise<void> {
+export function deleteClothingItem(token: string, itemId: number): Promise<void> {
   return request<void>(`/clothing/${itemId}`, {
     method: 'DELETE',
     token,
@@ -505,9 +474,7 @@ export function getApiErrorMessage(error: unknown): string {
     return 'Could not reach Stylista. Check that your phone and computer are on the same Wi-Fi and that the backend is running.';
   }
 
-  return error instanceof Error
-    ? error.message
-    : 'Something went wrong. Please try again.';
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
 // ---------------------------------------------------------------------------
@@ -557,7 +524,11 @@ export interface InspirationResult {
 }
 
 export interface CategoryDetectionResult {
-  suggestions: { category_id: number; category_name: string; confidence: number }[];
+  suggestions: {
+    category_id: number;
+    category_name: string;
+    confidence: number;
+  }[];
   color_hex: string;
   color_name: string | null;
   item_name: string | null;
@@ -568,7 +539,11 @@ export interface CategoryDetectionResult {
 
 export function getRecommendations(
   token: string,
-  payload: { occasion?: string | null; max_results?: number; piece_counts?: number[] }
+  payload: {
+    occasion?: string | null;
+    max_results?: number;
+    piece_counts?: number[];
+  },
 ): Promise<RecommendationResult> {
   return request<RecommendationResult>('/recommendations', {
     method: 'POST',
@@ -578,17 +553,13 @@ export function getRecommendations(
 }
 
 export type FeedbackAction =
-  | 'like'
-  | 'dislike'
-  | 'clear'
-  | 'not_for_occasion'
-  | 'good_for_occasion';
+  'like' | 'dislike' | 'clear' | 'not_for_occasion' | 'good_for_occasion';
 
 export function sendOutfitFeedback(
   token: string,
   entry: { item_ids: number[]; template?: string; style?: string },
   action: FeedbackAction,
-  occasion?: string | null
+  occasion?: string | null,
 ): Promise<{ item_ids: number[]; liked: boolean | null; action: string }> {
   return request('/recommendations/feedback', {
     method: 'POST',
@@ -604,7 +575,10 @@ export function sendOutfitFeedback(
 }
 
 export function resetOutfitFeedback(token: string): Promise<void> {
-  return request<void>('/recommendations/feedback', { method: 'DELETE', token });
+  return request<void>('/recommendations/feedback', {
+    method: 'DELETE',
+    token,
+  });
 }
 
 function singleImageForm(image: ClothingImageUpload): FormData {
@@ -621,14 +595,14 @@ function singleImageForm(image: ClothingImageUpload): FormData {
 
 export function matchInspiration(
   token: string,
-  image: ClothingImageUpload
+  image: ClothingImageUpload,
 ): Promise<InspirationResult> {
   return upload<InspirationResult>('/recommendations/inspiration', singleImageForm(image), token);
 }
 
 export function detectClothing(
   token: string,
-  image: ClothingImageUpload
+  image: ClothingImageUpload,
 ): Promise<CategoryDetectionResult> {
   return upload<CategoryDetectionResult>('/clothing/detect', singleImageForm(image), token);
 }
@@ -639,7 +613,11 @@ export interface AutoClothingResult {
     model_label: string;
     category_confidence: number;
     needs_review: boolean;
-    alternatives: { category_id: number; category_name: string; confidence: number }[];
+    alternatives: {
+      category_id: number;
+      category_name: string;
+      confidence: number;
+    }[];
     busy: number;
     formality: string;
   };
@@ -649,7 +627,7 @@ export interface AutoClothingResult {
  * colour and style. */
 export function createClothingFromPhoto(
   token: string,
-  image: ClothingImageUpload
+  image: ClothingImageUpload,
 ): Promise<AutoClothingResult> {
   return upload<AutoClothingResult>('/clothing/auto', singleImageForm(image), token);
 }
@@ -659,7 +637,7 @@ export function updateClothingCategory(
   token: string,
   itemId: number,
   categoryId: number,
-  itemName?: string
+  itemName?: string,
 ): Promise<ClothingItem> {
   const formData = new FormData();
   formData.append('category_id', String(categoryId));
@@ -680,11 +658,39 @@ export type StyledLookStyle = 'board' | 'body';
 export function createStyledLook(
   token: string,
   itemIds: number[],
-  style: StyledLookStyle = 'board'
+  style: StyledLookStyle = 'board',
 ): Promise<StyledLookResult> {
   return request<StyledLookResult>('/outfits/styled-look', {
     method: 'POST',
     body: { item_ids: itemIds, style },
     token,
   });
+}
+
+export interface AskStylistResult {
+  reply: string;
+  understood: string[];
+  occasion: string | null;
+  recommendations: OutfitRecommendation[];
+}
+
+/** "Ask Stylista": describe an event / what you'd like to wear, get outfits. */
+export function askStylist(token: string, text: string): Promise<AskStylistResult> {
+  return request<AskStylistResult>('/assistant/style', {
+    method: 'POST',
+    body: { text },
+    token,
+  });
+}
+
+/** Speech-to-text on the laptop (Whisper; English, Urdu, Hindi → English text). */
+export function transcribeSpeech(token: string, uri: string): Promise<{ text: string }> {
+  const formData = new FormData();
+  const name = uri.split('/').pop() || 'speech.m4a';
+  (formData as NativeUploadFormData).append('audio', {
+    uri,
+    name,
+    type: name.endsWith('.wav') ? 'audio/wav' : 'audio/m4a',
+  });
+  return upload<{ text: string }>('/assistant/transcribe', formData, token);
 }

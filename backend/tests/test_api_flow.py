@@ -243,6 +243,31 @@ class ApiFlowTests(unittest.TestCase):
         self.assertEqual(0.0, body["score"])
 
     # --- recommendations / feedback / inspiration -------------------------
+    def test_ask_stylist(self):
+        headers = self._register("Dua Test", "dua@example.com")
+        empty = self.client.post("/assistant/style", headers=headers, json={"text": "mehndi pe jana hai"})
+        self.assertEqual(200, empty.status_code, empty.text)
+        self.assertIn("empty", empty.json()["reply"].lower())
+        self.assertIn("Mehndi", empty.json()["understood"])
+
+        top = self._add(headers, "Tops", (250, 250, 250))
+        jeans = self._add(headers, "Bottoms", (30, 50, 120), name="Blue jeans")
+        trousers = self._add(headers, "Bottoms", (20, 20, 20), name="Black trousers")
+        response = self.client.post(
+            "/assistant/style", headers=headers,
+            json={"text": "friends ke saath mall ja rahi hoon, jeans nahi"},
+        )
+        self.assertEqual(200, response.status_code, response.text)
+        body = response.json()
+        self.assertIn("No jeans", body["understood"])
+        self.assertGreater(len(body["recommendations"]), 0)
+        for entry in body["recommendations"]:
+            self.assertTrue(set(entry["item_ids"]) <= {top, jeans, trousers})
+            self.assertNotIn(jeans, entry["item_ids"])
+        self.assertEqual(
+            401, self.client.post("/assistant/style", json={"text": "party"}).status_code
+        )
+
     def test_recommendation_flow(self):
         headers = self._register("Cara Test", "cara@example.com")
         empty = self.client.post("/recommendations", headers=headers, json={}).json()
