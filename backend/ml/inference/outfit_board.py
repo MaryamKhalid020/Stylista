@@ -50,6 +50,42 @@ def _paste(canvas: Image.Image, piece: Image.Image, box, valign: str = "center")
     canvas.alpha_composite(fitted, (x, y))
 
 
+def _wear_layer(top: Image.Image, layer: Image.Image) -> Image.Image:
+    """Shirt worn under an open jacket / cardigan / shrug: the layer is drawn
+    over the shirt with its front opened (a soft V down the middle), so the
+    layer's shoulders, sleeves and sides cover the shirt and the shirt shows
+    through the front, with its hem peeking out below if it is longer."""
+    import numpy as np
+
+    width = int(top.width * 1.3)
+    layer = layer.resize((width, max(1, int(layer.height * width / layer.width))), Image.LANCZOS)
+    offset_y = int(layer.height * 0.02)  # shirt collar just inside the neckline
+    height = max(layer.height, offset_y + top.height)
+    worn = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    worn.alpha_composite(top, ((width - top.width) // 2, offset_y))
+
+    # Open front: V-neck that narrows into a straight opening down the body.
+    rows = np.arange(layer.height, dtype=np.float32)[:, None] / max(1, layer.height)
+    cols = np.abs(np.arange(width, dtype=np.float32)[None, :] - width / 2) / width
+    half_open = np.where(rows < 0.3, 0.17 - 0.06 * rows / 0.3, 0.11)
+    opening = np.clip((half_open - cols) / 0.025, 0, 1)  # 1 inside the opening, soft edge
+    # Only open the front where the shirt is behind it (no see-through gaps).
+    shirt = np.asarray(worn.getchannel("A"), dtype=np.float32)[: layer.height] / 255.0
+    if shirt.shape[0] < layer.height:
+        shirt = np.vstack([shirt, np.zeros((layer.height - shirt.shape[0], width), np.float32)])
+    opening = opening * shirt
+    alpha = np.asarray(layer.getchannel("A"), dtype=np.float32) * (1 - opening)
+    opened = layer.copy()
+    opened.putalpha(Image.fromarray(alpha.astype(np.uint8)))
+
+    # Shadow of the layer's edges on the shirt reads as depth.
+    shade = Image.new("RGBA", opened.size, (40, 30, 25, 0))
+    shade.putalpha(opened.getchannel("A").point(lambda v: int(v * 0.28)))
+    worn.alpha_composite(shade.filter(ImageFilter.GaussianBlur(7)), (0, 4))
+    worn.alpha_composite(opened, (0, 0))
+    return worn
+
+
 def compose_board(pieces: list[tuple[str, Image.Image]]) -> Image.Image:
     """pieces: (category name, RGBA cut-out) -> RGB board image."""
     canvas = Image.new("RGBA", (BOARD_W, BOARD_H), BACKGROUND + (255,))
@@ -76,6 +112,16 @@ def compose_board(pieces: list[tuple[str, Image.Image]]) -> Image.Image:
         main_top = main_bottom = None
     else:
         side += [("layer", image) for _, image in tops[1:]]
+    # Layers are worn over the main top (or dress), not laid out separately.
+    layers = [image for slot, image in side if slot == "layer"]
+    if layers and (main_top is not None or main_body is not None):
+        side = [(slot, image) for slot, image in side if slot != "layer"]
+        layer, extra_layers = layers[0], layers[1:]
+        side += [("layer", image) for image in extra_layers]
+        if main_body is not None:
+            main_body = _wear_layer(main_body, layer)
+        else:
+            main_top = (main_top[0], _wear_layer(main_top[1], layer))
     side += [("accessory", image) for image in bodies[1:]]
     side += [("accessory", image) for image in bottoms[1:]]
     if main_body is None and main_top is None and main_bottom is None and side:

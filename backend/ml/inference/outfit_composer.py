@@ -252,7 +252,8 @@ def compose_outfit(pieces: list[tuple[str, Image.Image]]) -> Image.Image:
     def place_torso(slot: str, z: int) -> tuple[int, int]:
         image = by_slot[slot]
         m = measure_top(image)
-        scaled, f = _scale(image, m, SHOULDER_WIDTH * (1.08 if slot == "layer" else 1.0), slot)
+        widen = 1.08 if slot == "layer" else (1.15 if worn_layer else 1.0)
+        scaled, f = _scale(image, m, SHOULDER_WIDTH * widen, slot)
         x = int(CENTER_X - m.center_x * f)
         y = int(shoulder_y - (m.anchor_y * f) - (8 if slot == "layer" else 0))
         placed.append(Placed(slot, scaled, x, y, z))
@@ -262,6 +263,15 @@ def compose_outfit(pieces: list[tuple[str, Image.Image]]) -> Image.Image:
     if torso_slot is None and "layer" in by_slot:
         by_slot["top"] = by_slot.pop("layer")
         torso_slot = "top"
+
+    worn_layer = False
+    if torso_slot and "layer" in by_slot:
+        # Jacket / cardigan worn open over the top or dress: one combined piece,
+        # so the shirt shows through the front instead of being hidden.
+        from inference.outfit_board import _wear_layer
+
+        by_slot[torso_slot] = _wear_layer(by_slot[torso_slot], by_slot.pop("layer"))
+        worn_layer = True
 
     waist_y = shoulder_y + int(SHOULDER_WIDTH * 1.05)
     torso_bottom = waist_y

@@ -144,30 +144,54 @@ def extract_garment(image_bytes: bytes, slot: str, use_ai_fill: bool = True) -> 
         alpha = np.ones_like(alpha)
     original = alpha.copy()
 
+    worn = False
     clothing = _clothing_mask(image, slot)
     if clothing is not None:
-        grown = ndimage.binary_dilation(clothing, iterations=max(3, int(0.006 * max(image.size))))
+        grown = ndimage.binary_dilation(clothing, iterations=max(6, int(0.015 * max(image.size))))
         front = alpha > 0.35
         removed = front & ~grown
-        kept_share = (front & grown).sum() / max(1, front.sum())
-        # Only trust the clothing parser when what it removes is a person
-        # (skin: legs, arms, face) or when it keeps most of the cut-out. On a
-        # plain product shot it can wrongly drop sheer sleeves or hoods.
+        # Only use the clothing parser when a person is in the photo (what it
+        # removes is mostly skin: legs, arms, face). On product shots the plain
+        # cut-out already follows the garment's real border.
         skin = _skin(rgb)
-        worn = bool(removed.any()) and skin[removed].mean() > 0.25  # a person is in the photo
-        if worn or kept_share > 0.6:
-            alpha = alpha * grown
+        worn = bool(removed.any()) and skin[removed].mean() > 0.25
+        if worn:
+            # Follow the parser tightly (shoes, hands and legs right next to
+            # the garment go too), with a soft edge instead of a hard cut.
+            tight = ndimage.binary_dilation(clothing, iterations=3).astype(np.float32)
+            alpha = alpha * ndimage.gaussian_filter(tight, 2)
 
     solid = alpha > 0.35
-    # Remove thin structures (hanger hook / wire, stand pole) but keep fabric.
-    radius = max(2, int(0.012 * max(image.size)))
+    # Remove only thin non-fabric structures: a hanger hook/bar at the top or a
+    # stand pole reaching the bottom edge. Fabric edges, fringes, ties and
+    # straps elsewhere are left exactly as cut.
+    radius = max(3, int(0.03 * max(image.size)))
     opened = ndimage.binary_opening(solid, structure=np.ones((radius, radius)), iterations=1)
-    labels, count = ndimage.label(opened)
-    if count:
-        sizes = ndimage.sum(opened, labels, range(1, count + 1))
-        opened = np.isin(labels, 1 + np.flatnonzero(sizes >= 0.12 * sizes.max()))
-    keep = ndimage.binary_dilation(opened, iterations=radius) & (alpha > 0.02)
-    alpha = np.where(keep, alpha, 0.0)
+    thin = solid & ~ndimage.binary_dilation(opened, iterations=2)
+    garment_area = max(1, solid.sum())
+    rows = np.flatnonzero(solid.any(axis=1))
+    if rows.size and thin.any():
+        top_zone = rows[0] + 0.2 * (rows[-1] - rows[0])
+        labels, count = ndimage.label(thin)
+        for index, region in enumerate(ndimage.find_objects(labels), start=1):
+            if region is None:
+                continue
+            small = (labels[region] == index).sum() < 0.04 * garment_area
+            hanger = region[0].start <= rows[0] + 2 and region[0].stop <= top_zone  # the topmost bit
+            pole = region[0].stop >= rows[-1] - 2 and region[0].start >= rows[-1] - 0.35 * (rows[-1] - rows[0])
+            if small and (hanger or pole):
+                alpha = np.where(labels == index, 0.0, alpha)
+    # Drop specks and stickers far smaller than the garment (keeps separate
+    # pieces like both trouser legs or a detached sleeve).
+    labels, count = ndimage.label(alpha > 0.35)
+    if count > 1:
+        sizes = ndimage.sum(np.ones_like(alpha), labels, range(1, count + 1))
+        # Worn photos: separate bits are shoes/hands, not garment pieces.
+        floor = 0.12 if worn else 0.03
+        keep = np.isin(labels, 1 + np.flatnonzero(sizes >= floor * sizes.max()))
+        alpha = np.where(keep | (alpha <= 0.35), alpha, 0.0)
+        alpha = np.where(ndimage.binary_dilation(keep, iterations=2), alpha, 0.0)
+    opened = alpha > 0.35
 
     # Holes inside the garment silhouette (covered by a hand, strap, hanger bar).
     if use_ai_fill and opened.any():
